@@ -8,7 +8,7 @@ if "user" not in st.session_state:
     st.stop()
 
 u = st.session_state.user
-st.title("📚 Learn")
+st.title("Learn")
 st.caption("Study a topic, then complete its quiz to increase real progress.")
 
 for k, v in [("lesson_topic", None), ("lesson_text", None), ("learn_quiz", None)]:
@@ -20,9 +20,9 @@ progress = get_progress(u["id"])
 
 for subject in SUBJECTS[cat]:
     value = float(progress.get(subject, 0))
-    with st.expander(f"💻 {subject} — {value:.0f}%"):
+    with st.expander(f"{subject} — {value:.0f}%"):
         a, b = st.columns(2)
-        if a.button("📖 Start Lesson", key=f"lesson_{subject}"):
+        if a.button("Start Lesson", icon=":material/menu_book:", key=f"lesson_{subject}"):
             with st.spinner("Preparing lesson..."):
                 lesson = generate_lesson(subject)
             if lesson:
@@ -33,7 +33,7 @@ for subject in SUBJECTS[cat]:
             else:
                 st.error("AI lesson could not be generated right now. Please try again.")
 
-        if b.button("📝 Take 5-question quiz", key=f"quiz_{subject}"):
+        if b.button("Take 5-Question Quiz", icon=":material/quiz:", key=f"quiz_{subject}"):
             with st.spinner("Preparing quiz..."):
                 qs, err = generate_questions(subject, "MCQ", "Beginner", 5)
             if qs and len(qs) >= 5:
@@ -63,7 +63,7 @@ for subject in SUBJECTS[cat]:
                 key=f"learn_{subject}_{i}",
                 index=None,
             )
-            if st.button("Submit answer", key=f"learn_submit_{subject}_{i}", type="primary"):
+            if st.button("Submit Answer", key=f"learn_submit_{subject}_{i}", type="primary"):
                 if ans is None:
                     st.warning("Choose an answer first.")
                 else:
@@ -78,7 +78,7 @@ for subject in SUBJECTS[cat]:
                         st.session_state.learn_quiz = None
                         st.success(
                             f"Quiz complete: {score}/5. "
-                            + ("Progress increased by 10%." if score >= 3 else "Score 3/5 to increase progress.")
+                            + ("Progress increased by 10%." if score >= 3 else "Score at least 3/5 to increase progress.")
                         )
                     else:
                         st.rerun()

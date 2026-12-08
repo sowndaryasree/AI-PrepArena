@@ -7,7 +7,7 @@ if "user" not in st.session_state:
     st.stop()
 
 u = st.session_state.user
-st.title("🤖 AI Tutor")
+st.title("AI Tutor")
 st.caption("Powered by Groq Cloud AI.")
 
 topic = st.text_input(
@@ -22,9 +22,9 @@ question = st.text_area(
 )
 
 a, b, c = st.columns(3)
-simple = a.button("💡 Simple", use_container_width=True)
-detailed = b.button("📖 Detailed", use_container_width=True)
-quiz = c.button("📝 Quiz", use_container_width=True)
+simple = a.button("Simple Explanation", icon=":material/lightbulb:", use_container_width=True)
+detailed = b.button("Detailed Guide", icon=":material/menu_book:", use_container_width=True)
+quiz = c.button("Practice Quiz", icon=":material/quiz:", use_container_width=True)
 
 if simple or detailed or quiz:
     if not topic.strip():
@@ -47,4 +47,4 @@ if simple or detailed or quiz:
             st.markdown(result)
             if not quiz:
                 update_progress(u["id"], topic, 5)
-                st.success("📈 +5% learning progress recorded.")
+                st.success("+5% learning progress recorded.")

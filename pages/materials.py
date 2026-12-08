@@ -7,7 +7,7 @@ if "user" not in st.session_state:
     st.warning("Please sign in first.")
     st.stop()
 
-st.title("📄 AI Study Materials")
+st.title("AI Study Materials")
 st.caption("Upload notes and use Cloud AI to summarize and generate study questions.")
 
 f = st.file_uploader(
@@ -34,16 +34,16 @@ if f:
         st.success(f"Loaded: {f.name}")
         st.caption(f"Extracted approximately {len(text):,} characters.")
 
-        with st.expander("👀 Preview notes"):
+        with st.expander("Preview Notes"):
             st.text_area("Preview", text[:8000], height=220, label_visibility="collapsed")
 
         action = st.selectbox(
-            "AI task",
+            "AI Task",
             ["Summarize", "Generate MCQ", "Generate Exam Questions", "Explain Difficult Parts"],
         )
 
-        if st.button("🤖 Run AI", type="primary", use_container_width=True):
-            src = text[:24000]
+        if st.button("Run AI", icon=":material/auto_awesome:", type="primary", use_container_width=True):
+            src = text[:11000]
             prompts = {
                 "Summarize": f"Summarize ONLY these notes with headings, definitions, examples and exam points. Do not invent facts.\nNOTES:\n{src}",
                 "Generate MCQ": f"Create 10 MCQs using ONLY these notes. Show all questions first, then answer key and short explanations.\nNOTES:\n{src}",

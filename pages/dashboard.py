@@ -7,10 +7,6 @@ from database import (
     get_badges,
 )
 
-# -------------------------------------------------------------------
-# Load current user
-# -------------------------------------------------------------------
-
 if "user" not in st.session_state or not st.session_state.user:
     st.warning("Please log in first.")
     st.stop()
@@ -24,7 +20,6 @@ if not u:
 
 st.session_state.user = u
 
-# Real dashboard statistics
 stats = get_dashboard_stats(uid)
 progress = get_progress(uid)
 attempts = get_attempts(uid, 6)
@@ -38,43 +33,28 @@ tests = int(stats["tests_completed"])
 interviews = int(stats["interview_completed"])
 average_score = float(stats["average_score"])
 
-# Level progress: every 500 XP = next level
 current_level_xp = xp % 500
 level_percent = int((current_level_xp / 500) * 100)
-
-# -------------------------------------------------------------------
-# Header
-# -------------------------------------------------------------------
 
 st.markdown(
     f"""
     <div class="hero">
-        <h1>🎮 Welcome back, {u.get("name", "Student")}!</h1>
-        <p>Your PrepArena dashboard is powered by your real completed activity.</p>
+        <h2 style="margin:0 0 6px 0;">Welcome back, {u.get("name", "Student")}</h2>
+        <p style="margin:0;opacity:0.8;">Your PrepArena dashboard is powered by your real completed activity.</p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# -------------------------------------------------------------------
-# Main metrics
-# -------------------------------------------------------------------
-
+st.write("")
 a, b, c, d = st.columns(4)
-
-a.metric("🔥 Streak", f"{streak} days")
-b.metric("⭐ XP", f"{xp:,}")
-c.metric("🏆 Level", level)
-d.metric("📝 Questions", f"{questions:,}")
+a.metric("Streak", f"{streak} days")
+b.metric("XP", f"{xp:,}")
+c.metric("Level", level)
+d.metric("Questions", f"{questions:,}")
 
 st.divider()
-
-# -------------------------------------------------------------------
-# Level progress
-# -------------------------------------------------------------------
-
-st.subheader("🆙 Level Progress")
-
+st.subheader("Level Progress")
 st.progress(level_percent)
 
 if level_percent == 0:
@@ -86,25 +66,14 @@ else:
         f"• {remaining} XP to the next level."
     )
 
-# -------------------------------------------------------------------
-# Performance overview
-# -------------------------------------------------------------------
-
-st.subheader("📊 Performance Overview")
-
+st.subheader("Performance Overview")
 p1, p2, p3 = st.columns(3)
-
-p1.metric("🎯 Average Score", f"{average_score:.1f}%")
-p2.metric("📚 Tests Completed", f"{tests:,}")
-p3.metric("🎤 Interviews", f"{interviews:,}")
+p1.metric("Average Score", f"{average_score:.1f}%")
+p2.metric("Tests Completed", f"{tests:,}")
+p3.metric("Interviews", f"{interviews:,}")
 
 st.divider()
-
-# -------------------------------------------------------------------
-# Skill progress
-# -------------------------------------------------------------------
-
-st.subheader("📚 Skill Progress")
+st.subheader("Skill Progress")
 
 skills = [
     "Python",
@@ -121,22 +90,14 @@ skills = [
 ]
 
 skill_cols = st.columns(3)
-
 for i, subject in enumerate(skills):
-    value = float(progress.get(subject, 0) or 0)
-    value = max(0, min(100, value))
-
+    value = max(0, min(100, float(progress.get(subject, 0) or 0)))
     with skill_cols[i % 3]:
         st.write(f"**{subject}** — {value:.0f}%")
         st.progress(int(value))
 
 st.divider()
-
-# -------------------------------------------------------------------
-# Recent activity
-# -------------------------------------------------------------------
-
-st.subheader("📈 Recent Activity")
+st.subheader("Recent Activity")
 
 if not attempts:
     st.info(
@@ -150,11 +111,7 @@ else:
         score = float(activity.get("score") or 0)
         total = float(activity.get("total") or 0)
         xp_earned = int(activity.get("xp_earned") or 0)
-
-        if total:
-            percentage = (score / total) * 100
-        else:
-            percentage = 0
+        percentage = (score / total) * 100 if total else 0
 
         created = activity.get("created_at", "")
         if isinstance(created, str) and len(created) >= 10:
@@ -168,23 +125,12 @@ else:
         )
 
 st.divider()
-
-# -------------------------------------------------------------------
-# Badges
-# -------------------------------------------------------------------
-
-st.subheader("🏅 Your Badges")
+st.subheader("Your Badges")
 
 if not badges:
-    st.info("No badges earned yet. Keep practicing to unlock your first badge!")
+    st.info("No badges earned yet. Keep practicing to unlock your first badge.")
 else:
     badge_cols = st.columns(4)
-
     for i, badge in enumerate(badges):
         with badge_cols[i % 4]:
             st.success(badge.get("badge", "Badge"))
-
-st.caption(
-    "All values above are loaded from your Supabase profile, progress, "
-    "attempts, and badges."
-)

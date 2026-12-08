@@ -5,6 +5,10 @@ def is_logged_in():
 
 def login_user(user):
     st.session_state.user = user
+    if "user_avatar" not in st.session_state:
+        name = (user.get("name") or "ST").strip()
+        initials = "".join(p[0].upper() for p in name.split()[:2]) or "ST"
+        st.session_state.user_avatar = user.get("avatar") or initials
 
 def logout_user():
     # Clear all assessment/session state so another account starts cleanly.

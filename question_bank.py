@@ -1,6 +1,3 @@
-# Fast, subject-specific offline question bank.
-# Used first so students never have to wait for Ollama for common practice sizes.
-
 BANK = {
 'C': [
 ('What is the correct format specifier for an integer in printf()?', ['%f','%d','%c','%s'], 'B', 'The %d specifier prints an integer.'),
