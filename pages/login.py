@@ -1,5 +1,7 @@
+import os
 import streamlit as st
-from database import init_database, create_user, login_user as db_login, get_client
+from supabase import create_client
+from database import init_database, create_user, login_user as db_login
 from auth import login_user
 
 init_database()
@@ -29,7 +31,9 @@ with c:
                     st.warning('Enter a valid email address.')
                 else:
                     try:
-                        sb = get_client()
+                        url = os.getenv('SUPABASE_URL') or st.secrets.get('SUPABASE_URL', '')
+                        key = os.getenv('SUPABASE_KEY') or st.secrets.get('SUPABASE_KEY', '')
+                        sb = create_client(url, key)
                         sb.auth.reset_password_for_email(
                             reset_email.strip().lower(),
                             {'redirect_to': 'https://ai-preparena.streamlit.app'}
