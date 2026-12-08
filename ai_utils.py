@@ -3,12 +3,6 @@ import streamlit as st
 from data import FALLBACK_MCQ, APTITUDE_BANK, INTERVIEW_BANK
 from question_bank import BANK
 
-GROQ_MODELS = [
-    'llama-3.1-8b-instant',
-    'openai/gpt-oss-120b',
-    'qwen/qwen3-32b',
-    'meta-llama/llama-4-scout-17b-16e-instruct',
-]
 OLLAMA_MODEL = 'qwen3:4b-instruct'
 
 def _get_groq_key():
@@ -20,22 +14,36 @@ def _get_groq_key():
     except Exception:
         return ''
 
+def _get_active_groq_models(client):
+    try:
+        models = [
+            m.id for m in client.models.list().data
+            if not any(x in m.id.lower() for x in ('whisper', 'tts', 'guard', 'safeguard', 'embed', 'vision'))
+        ]
+        preferred = sorted(
+            models,
+            key=lambda x: (0 if any(k in x.lower() for k in ('llama', 'qwen', 'gpt')) else 1, x)
+        )
+        return preferred or ['llama-3.1-8b-instant']
+    except Exception:
+        return ['llama-3.1-8b-instant', 'gemma2-9b-it', 'mixtral-8x7b-32768']
+
 def ask_ai(prompt, temperature=0.4):
     groq_key = _get_groq_key()
     if groq_key:
         from groq import Groq
         client = Groq(api_key=groq_key)
         last_err = ''
-        for model_name in GROQ_MODELS:
+        for model_name in _get_active_groq_models(client):
             try:
                 r = client.chat.completions.create(
                     model=model_name,
-                    messages=[{'role': 'user', 'content': prompt}],
+                    messages=[{'role': 'user', 'content': prompt[:12000]}],
                     temperature=temperature,
                 )
                 return r.choices[0].message.content.strip()
             except Exception as e:
-                last_err = str(e)
+                last_err = f"{model_name}: {e}"
                 continue
         return f'AI_ERROR::{last_err}'
 
