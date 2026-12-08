@@ -3,7 +3,12 @@ import streamlit as st
 from data import FALLBACK_MCQ, APTITUDE_BANK, INTERVIEW_BANK
 from question_bank import BANK
 
-GROQ_MODEL = 'llama-3.3-70b-versatile'
+GROQ_MODELS = [
+    'llama-3.1-8b-instant',
+    'openai/gpt-oss-120b',
+    'qwen/qwen3-32b',
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+]
 OLLAMA_MODEL = 'qwen3:4b-instruct'
 
 def _get_groq_key():
@@ -18,17 +23,21 @@ def _get_groq_key():
 def ask_ai(prompt, temperature=0.4):
     groq_key = _get_groq_key()
     if groq_key:
-        try:
-            from groq import Groq
-            client = Groq(api_key=groq_key)
-            r = client.chat.completions.create(
-                model=GROQ_MODEL,
-                messages=[{'role': 'user', 'content': prompt}],
-                temperature=temperature,
-            )
-            return r.choices[0].message.content.strip()
-        except Exception as e:
-            return f'AI_ERROR::{e}'
+        from groq import Groq
+        client = Groq(api_key=groq_key)
+        last_err = ''
+        for model_name in GROQ_MODELS:
+            try:
+                r = client.chat.completions.create(
+                    model=model_name,
+                    messages=[{'role': 'user', 'content': prompt}],
+                    temperature=temperature,
+                )
+                return r.choices[0].message.content.strip()
+            except Exception as e:
+                last_err = str(e)
+                continue
+        return f'AI_ERROR::{last_err}'
 
     try:
         import ollama
