@@ -166,3 +166,45 @@ def generate_interview_questions(role,difficulty,count):
     items=INTERVIEW_BANK.get(role,INTERVIEW_BANK['General CSE'])
     if len(items)>=count: return items[:count],None
     return None,'Could not generate enough interview questions.'
+def transcribe_audio(audio_bytes, filename="answer.wav"):
+    groq_key = _get_groq_key()
+    if not groq_key:
+        return None, "Groq API key is required for voice transcription."
+    try:
+        from groq import Groq
+        client = Groq(api_key=groq_key)
+        transcription = client.audio.transcriptions.create(
+            file=(filename, audio_bytes),
+            model="whisper-large-v3-turbo",
+            response_format="text",
+        )
+        text = str(transcription).strip()
+        if not text:
+            return None, "No speech detected. Please speak clearly and try again."
+        return text, None
+    except Exception as e:
+        return None, f"Audio transcription failed: {e}"
+
+
+def evaluate_spoken_answer(question, transcript, marks=10):
+    r = ask_ai(
+        f"""Evaluate this spoken CSE mock interview response for BOTH technical accuracy and verbal communication clarity.
+Question: {question}
+Max Marks: {marks}
+Spoken Transcript: {transcript}
+Return ONLY valid JSON: {{"score":0,"max_score":{marks},"communication_score":0,"feedback":"...","communication_tips":"...","missing_points":[]}}""",
+        0.2,
+    )
+    d = extract_json(r)
+    if not isinstance(d, dict):
+        return None
+    try:
+        d["score"] = max(0, min(int(d.get("score", 0)), marks))
+    except Exception:
+        d["score"] = 0
+    try:
+        d["communication_score"] = max(0, min(int(d.get("communication_score", 7)), 10))
+    except Exception:
+        d["communication_score"] = 7
+    d["max_score"] = marks
+    return d

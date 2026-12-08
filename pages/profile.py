@@ -8,6 +8,16 @@ from database import (
     change_user_password,
 )
 
+AVATAR_ICONS = ["🤖", "🦊", "🦉", "🚀", "⚡", "🧠", "🎯", "🛡️", "👾", "🐉", "🦄", "👑"]
+AVATAR_COLORS = {
+    "Ocean Blue": "linear-gradient(135deg,#38bdf8,#818cf8)",
+    "Emerald Mint": "linear-gradient(135deg,#10b981,#06b6d4)",
+    "Sunset Coral": "linear-gradient(135deg,#f43f5e,#fb923c)",
+    "Royal Violet": "linear-gradient(135deg,#a855f7,#ec4899)",
+    "Solar Gold": "linear-gradient(135deg,#f59e0b,#eab308)",
+    "Cyber Slate": "linear-gradient(135deg,#64748b,#94a3b8)",
+}
+
 if "user" not in st.session_state:
     st.warning("Please sign in first.")
     st.stop()
@@ -25,11 +35,16 @@ st.session_state.user = u
 stats = get_dashboard_stats(u["id"])
 
 name = (u.get("name") or "Student").strip()
-initials = "".join(p[0].upper() for p in name.split()[:2]) or "ST"
-avatar = st.session_state.get("user_avatar") or u.get("avatar") or initials
+raw_avatar = st.session_state.get("user_avatar") or u.get("avatar") or "🤖|Ocean Blue"
+if "|" in raw_avatar:
+    cur_icon, cur_color = raw_avatar.split("|", 1)
+else:
+    cur_icon = raw_avatar if raw_avatar in AVATAR_ICONS else "🤖"
+    cur_color = "Ocean Blue"
+bg_grad = AVATAR_COLORS.get(cur_color, AVATAR_COLORS["Ocean Blue"])
 
 st.title("Profile")
-st.caption("Manage your account, avatar, security, and activity history.")
+st.caption("Customize your avatar, theme color, display name, and password.")
 
 a, b, c, d, e = st.columns(5)
 a.metric("XP", f"{stats['xp']:,}")
@@ -45,39 +60,31 @@ col_left, col_right = st.columns(2)
 with col_left:
     st.subheader("Account & Avatar")
     st.markdown(
-        f"""<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;
-        background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:14px;">
-            <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#818cf8);
-            display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#0f172a;">
-                {avatar}
-            </div>
-            <div>
-                <div style="font-weight:600;font-size:16px;">{name}</div>
-                <div style="font-size:13px;opacity:0.75;">@{u['username']} • ID: {u['user_id']}</div>
-                <div style="font-size:12px;opacity:0.6;">{u['email']}</div>
-            </div>
-        </div>""",
+        f'<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:14px;"><div style="width:52px;height:52px;border-radius:50%;background:{bg_grad};display:flex;align-items:center;justify-content:center;font-size:26px;">{cur_icon}</div><div><div style="font-weight:600;font-size:16px;">{name}</div><div style="font-size:13px;opacity:0.75;">@{u["username"]} • ID: {u["user_id"]}</div><div style="font-size:12px;opacity:0.6;">{u["email"]}</div></div></div>',
         unsafe_allow_html=True,
     )
 
-    avatar_choices = [initials, "DEV", "AI", "ML", "DS", "CSE", "PRO", "ACE"]
-    avatar_choices = list(dict.fromkeys(avatar_choices))
-    default_idx = avatar_choices.index(avatar) if avatar in avatar_choices else 0
+    icon_idx = AVATAR_ICONS.index(cur_icon) if cur_icon in AVATAR_ICONS else 0
+    color_list = list(AVATAR_COLORS.keys())
+    color_idx = color_list.index(cur_color) if cur_color in color_list else 0
 
     with st.form("profile_update_form"):
         new_name = st.text_input("Display Name", value=name)
-        selected_avatar = st.selectbox("Profile Badge / Avatar", avatar_choices, index=default_idx)
+        c1, c2 = st.columns(2)
+        selected_icon = c1.selectbox("Avatar Icon", AVATAR_ICONS, index=icon_idx)
+        selected_color = c2.selectbox("Avatar Color", color_list, index=color_idx)
         save_profile = st.form_submit_button("Save Profile", type="primary", use_container_width=True)
 
     if save_profile:
         if not new_name.strip():
             st.warning("Display name cannot be empty.")
         else:
-            ok, msg = update_profile_info(u["id"], new_name, selected_avatar)
+            packed_avatar = f"{selected_icon}|{selected_color}"
+            ok, msg = update_profile_info(u["id"], new_name, packed_avatar)
             if ok:
                 st.session_state.user["name"] = new_name.strip()
-                st.session_state.user["avatar"] = selected_avatar
-                st.session_state.user_avatar = selected_avatar
+                st.session_state.user["avatar"] = packed_avatar
+                st.session_state.user_avatar = packed_avatar
                 st.success(msg)
                 st.rerun()
             else:

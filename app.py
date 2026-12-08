@@ -2,19 +2,16 @@ import streamlit as st
 from database import init_database
 from auth import is_logged_in, logout_user
 
-BRAND_SVG = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="34" height="34">
-  <defs>
-    <linearGradient id="paGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#818cf8"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" stroke="url(#paGrad)" stroke-width="3"/>
-  <path d="M22 42V22h11c5 0 8 2.8 8 7.2S38 36.4 33 36.4H26.5V42H22zm4.5-9.2h6c2.6 0 4-1.3 4-3.6s-1.4-3.6-4-3.6h-6v7.2z" fill="url(#paGrad)"/>
-  <circle cx="45" cy="42" r="3" fill="#38bdf8"/>
-</svg>
-"""
+BRAND_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32"><defs><linearGradient id="paGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#818cf8"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" stroke="url(#paGrad)" stroke-width="3"/><path d="M22 42V22h11c5 0 8 2.8 8 7.2S38 36.4 33 36.4H26.5V42H22zm4.5-9.2h6c2.6 0 4-1.3 4-3.6s-1.4-3.6-4-3.6h-6v7.2z" fill="url(#paGrad)"/><circle cx="45" cy="42" r="3" fill="#38bdf8"/></svg>'
+
+AVATAR_COLORS = {
+    "Ocean Blue": "linear-gradient(135deg,#38bdf8,#818cf8)",
+    "Emerald Mint": "linear-gradient(135deg,#10b981,#06b6d4)",
+    "Sunset Coral": "linear-gradient(135deg,#f43f5e,#fb923c)",
+    "Royal Violet": "linear-gradient(135deg,#a855f7,#ec4899)",
+    "Solar Gold": "linear-gradient(135deg,#f59e0b,#eab308)",
+    "Cyber Slate": "linear-gradient(135deg,#64748b,#94a3b8)",
+}
 
 st.set_page_config(
     page_title="AI PrepArena",
@@ -27,45 +24,44 @@ init_database()
 
 st.markdown(
     """<style>
-    /* Hide top-right Streamlit toolbar, deploy button, and decoration bar */
-    [data-testid="stToolbar"],
+    /* Hide only the right-side toolbar & deploy menu, keep sidebar toggle visible */
+    [data-testid="stToolbarActions"],
     [data-testid="stDecoration"],
     [data-testid="stStatusWidget"],
     #MainMenu {
         display: none !important;
     }
 
-    /* Make top header transparent so sidebar expand button sits cleanly */
     [data-testid="stHeader"] {
         background: transparent !important;
-        height: 3rem !important;
     }
 
-    /* Style sidebar expand/collapse buttons neatly */
+    /* Make sidebar expand/collapse arrow clearly visible and aligned */
     [data-testid="stExpandSidebarButton"],
     [data-testid="stSidebarCollapseButton"] {
-        background: rgba(255, 255, 255, 0.06) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
         border-radius: 8px !important;
-        margin: 8px 0 0 10px !important;
-        transition: background 0.2s ease;
+        color: #f8fafc !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }
     [data-testid="stExpandSidebarButton"]:hover,
     [data-testid="stSidebarCollapseButton"]:hover {
-        background: rgba(255, 255, 255, 0.14) !important;
+        background: rgba(56, 189, 248, 0.22) !important;
+        border-color: #38bdf8 !important;
     }
 
-    /* Remove "Press Enter to apply" hint inside all input boxes */
+    /* Hide "Press Enter to apply" hint */
     [data-testid="InputInstructions"] {
         display: none !important;
     }
 
-    /* Clean layout spacing & minimal dark card styling */
     [data-testid="stSidebar"] {
         min-width: 245px;
     }
     .block-container {
-        padding-top: 1.75rem;
+        padding-top: 2rem;
         max-width: 1180px;
     }
     .hero {
@@ -73,17 +69,6 @@ st.markdown(
         border-radius: 16px;
         background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.12));
         border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .brand-header {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 14px;
-    }
-    .brand-title {
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
     }
     .sidebar-user-card {
         padding: 12px 14px;
@@ -104,30 +89,21 @@ if not is_logged_in():
 else:
     user = st.session_state.user
     name = (user.get("name") or "Student").strip()
-    default_initials = "".join(p[0].upper() for p in name.split()[:2]) or "ST"
-    avatar = st.session_state.get("user_avatar") or user.get("avatar") or default_initials
+    raw_avatar = st.session_state.get("user_avatar") or user.get("avatar") or "🤖|Ocean Blue"
+    if "|" in raw_avatar:
+        avatar_icon, color_name = raw_avatar.split("|", 1)
+    else:
+        avatar_icon, color_name = raw_avatar, "Ocean Blue"
+    bg_grad = AVATAR_COLORS.get(color_name, AVATAR_COLORS["Ocean Blue"])
 
     with st.sidebar:
         st.markdown(
-            f"""<div class="brand-header">
-                {BRAND_SVG}
-                <span class="brand-title">AI PrepArena</span>
-            </div>""",
+            f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">{BRAND_SVG}<span style="font-size:18px;font-weight:700;letter-spacing:-0.02em;">AI PrepArena</span></div>',
             unsafe_allow_html=True,
         )
 
         st.markdown(
-            f"""<div class="sidebar-user-card">
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#818cf8);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0f172a;">
-                        {avatar}
-                    </div>
-                    <div>
-                        <div style="font-weight:600;font-size:14px;line-height:1.2;">{name}</div>
-                        <div style="font-size:12px;opacity:0.7;">ID: {user.get('user_id', '-')}</div>
-                    </div>
-                </div>
-            </div>""",
+            f'<div class="sidebar-user-card"><div style="display:flex;align-items:center;gap:10px;"><div style="width:38px;height:38px;border-radius:50%;background:{bg_grad};display:flex;align-items:center;justify-content:center;font-size:19px;">{avatar_icon}</div><div><div style="font-weight:600;font-size:14px;line-height:1.2;">{name}</div><div style="font-size:12px;opacity:0.7;">ID: {user.get("user_id", "-")}</div></div></div></div>',
             unsafe_allow_html=True,
         )
 
