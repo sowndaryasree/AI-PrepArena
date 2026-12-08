@@ -1,11 +1,42 @@
-import json, re, ollama
+import os, json, re
+import streamlit as st
 from data import FALLBACK_MCQ, APTITUDE_BANK, INTERVIEW_BANK
 from question_bank import BANK
-MODEL='qwen3:4b-instruct'
+
+GROQ_MODEL = 'llama-3.3-70b-versatile'
+OLLAMA_MODEL = 'qwen3:4b-instruct'
+
+def _get_groq_key():
+    key = os.getenv('GROQ_API_KEY', '').strip()
+    if key:
+        return key
+    try:
+        return str(st.secrets.get('GROQ_API_KEY', '')).strip()
+    except Exception:
+        return ''
 
 def ask_ai(prompt, temperature=0.4):
+    groq_key = _get_groq_key()
+    if groq_key:
+        try:
+            from groq import Groq
+            client = Groq(api_key=groq_key)
+            r = client.chat.completions.create(
+                model=GROQ_MODEL,
+                messages=[{'role': 'user', 'content': prompt}],
+                temperature=temperature,
+            )
+            return r.choices[0].message.content.strip()
+        except Exception as e:
+            return f'AI_ERROR::{e}'
+
     try:
-        r=ollama.chat(model=MODEL,messages=[{'role':'user','content':prompt}],options={'temperature':temperature})
+        import ollama
+        r = ollama.chat(
+            model=OLLAMA_MODEL,
+            messages=[{'role': 'user', 'content': prompt}],
+            options={'temperature': temperature},
+        )
         return r['message']['content'].strip()
     except Exception as e:
         return f'AI_ERROR::{e}'
@@ -97,7 +128,7 @@ def generate_questions(topic,qtype,difficulty,count):
     generated=_normalise(d.get('questions',[]) if isinstance(d,dict) else [],qtype,missing)
     if len(bank)+len(generated)>=count:
         return (bank+generated)[:count],None
-    return None,f'Could not generate the remaining {missing} questions. The local AI may be unavailable or slow.'
+    return None,f'Could not generate the remaining {missing} questions. Please try again in a moment.'
 
 def generate_lesson(topic):
     r=ask_ai(f'''Teach {topic} to a CSE student. Give definition, core concepts, simple example, text diagram when useful, common mistakes, interview points and 5 self-check questions without answers.''',0.25)
