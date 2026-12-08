@@ -36,15 +36,26 @@ st.markdown(
         background: transparent !important;
     }
 
-    /* Make sidebar expand/collapse arrow clearly visible and aligned */
-    [data-testid="stExpandSidebarButton"],
-    [data-testid="stSidebarCollapseButton"] {
+    /* Pin sidebar expand button neatly to the top-left corner when collapsed */
+    [data-testid="stExpandSidebarButton"] {
+        position: fixed !important;
+        top: 14px !important;
+        left: 14px !important;
+        z-index: 999999 !important;
         background: rgba(255, 255, 255, 0.08) !important;
         border: 1px solid rgba(255, 255, 255, 0.16) !important;
         border-radius: 8px !important;
         color: #f8fafc !important;
         visibility: visible !important;
         opacity: 1 !important;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    [data-testid="stSidebarCollapseButton"] {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        border-radius: 8px !important;
+        color: #f8fafc !important;
+        transition: background 0.2s ease, border-color 0.2s ease;
     }
     [data-testid="stExpandSidebarButton"]:hover,
     [data-testid="stSidebarCollapseButton"]:hover {
